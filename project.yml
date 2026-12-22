@@ -1,0 +1,49 @@
+name: SocksPlayer
+options:
+  bundleIdPrefix: com.xulimanhua
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+
+targets:
+  SocksPlayer:
+    type: application
+    platform: iOS
+    sources:
+      - path: SocksPlayer
+        excludes:
+          - "Web"
+    resources:
+      - path: SocksPlayer/Web
+        type: folder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.xulimanhua.socksplayer
+        PRODUCT_NAME: SocksPlayer
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_KEY_CFBundleDisplayName: "袜子话术"
+        INFOPLIST_KEY_UIBackgroundModes: "audio"
+        INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: "YES"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
+        INFOPLIST_KEY_UIUserInterfaceStyle: "Light"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        SUPPORTS_MACCATALYST: "NO"
+
+schemes:
+  SocksPlayer:
+    build:
+      targets:
+        SocksPlayer: all
+    run:
+      config: Debug
+    archive:
+      config: Release

@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffffff">
+<title>袜子话术播放器 · 许莉漫花 #6</title>
+<style>
+:root{
+  --bg:#f4f5f7; --ink:#1b1e23; --sub:#7c838d; --line:#e6e8ec;
+  --accent:#e0343d; --accent-deep:#c9262f; --accent-soft:#fdecee;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  background-image:linear-gradient(180deg,#fff1f2 0,#f4f5f7 210px);
+  background-repeat:no-repeat;
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  touch-action:manipulation;
+  min-height:100vh;
+}
+button{font-family:inherit}
+.app{max-width:480px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+.au{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* header */
+.hd{margin-bottom:14px}
+.hd h1{font-size:19px;margin:0 0 4px;font-weight:800;letter-spacing:.01em}
+.hd p{margin:0;font-size:12px;color:var(--sub);line-height:1.5}
+
+/* section tabs */
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-bottom:12px}
+.tab{appearance:none;border:1px solid var(--line);background:#fff;border-radius:14px;padding:7px 0 6px;
+  display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;
+  box-shadow:0 1px 2px rgba(17,24,39,.04);
+  transition:transform .12s,box-shadow .2s,background .2s,border-color .2s;
+  -webkit-user-select:none;user-select:none}
+.tab:active{transform:scale(.96)}
+.tl{font-size:17px;font-weight:800;line-height:1.25;color:#2a2f36}
+.ts{font-size:10px;color:#8a9099;line-height:1.2;font-variant-numeric:tabular-nums}
+.tab.on{background:var(--accent);border-color:var(--accent);box-shadow:0 6px 14px rgba(224,52,61,.26)}
+.tab.on .tl{color:#fff}
+.tab.on .ts{color:rgba(255,255,255,.88)}
+
+/* card */
+.card{background:#fff;border:1px solid rgba(17,24,39,.05);border-radius:22px;box-shadow:0 10px 30px rgba(17,24,39,.06)}
+
+/* player */
+.player{padding:16px 18px 14px}
+.now-row{display:flex;align-items:center;gap:8px}
+.badge{background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:15px;padding:3px 10px;border-radius:9px;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.pos{font-size:12px;color:var(--sub)}
+.state{margin-left:auto;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;background:#f0f2f4;color:var(--sub);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.state::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.55}
+.state.s-playing{background:var(--accent-soft);color:var(--accent)}
+.state.s-playing::before{opacity:1;animation:blink 1.1s ease-in-out infinite}
+.state.s-pending{background:#fff4e2;color:#c2740a}
+.state.s-pending::before{opacity:1;animation:blink .8s ease-in-out infinite}
+.state.s-done{background:#eef1f4;color:#8a9099}
+
+.txt{font-size:19px;line-height:1.72;font-weight:500;color:var(--ink);margin:13px 0 15px;min-height:100px;letter-spacing:.01em;word-break:break-word}
+
+.bar{height:6px;border-radius:99px;background:#eef0f3;overflow:hidden}
+.bar-fill{height:100%;width:0%;background:linear-gradient(90deg,#f2555d,#e0343d);border-radius:99px;transition:width .2s linear}
+.times{display:flex;justify-content:space-between;font-size:11px;color:#8a9099;margin-top:6px;font-variant-numeric:tabular-nums}
+
+.ctrls{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:12px}
+.skip{appearance:none;border:none;background:#f1f3f5;color:#3a4048;font-size:13px;font-weight:600;height:44px;padding:0 16px;border-radius:99px;cursor:pointer;
+  transition:transform .12s,background .15s;-webkit-user-select:none;user-select:none;white-space:nowrap}
+.skip:active{transform:scale(.95);background:#e4e8eb}
+.big{appearance:none;border:none;width:76px;height:76px;border-radius:50%;background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;
+  box-shadow:0 8px 20px rgba(224,52,61,.36);transition:transform .12s,background .2s;
+  -webkit-user-select:none;user-select:none;flex:none}
+.big:active{transform:scale(.94);background:var(--accent-deep)}
+.big svg{width:32px;height:32px;fill:currentColor;display:block}
+.big.pending::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(224,52,61,.55);animation:pulse 1.3s ease-out infinite}
+
+.hint{margin:10px 2px 0;text-align:center;font-size:12px;color:var(--sub);line-height:1.5;min-height:18px}
+.hint.warn{color:#c2740a;font-weight:600}
+
+/* modes */
+.modes{margin-top:12px;padding:13px 14px 12px}
+.lbl{font-size:12px;font-weight:600;color:var(--sub);margin-bottom:8px;letter-spacing:.02em}
+.seg{display:flex;background:#f0f2f5;border-radius:12px;padding:4px;gap:2px}
+.seg button{flex:1;appearance:none;border:none;background:transparent;font-size:14px;font-weight:600;color:#6b727b;padding:8px 0;border-radius:9px;cursor:pointer;transition:all .18s;-webkit-user-select:none;user-select:none}
+.seg button.on{background:#fff;color:var(--accent);box-shadow:0 2px 8px rgba(17,24,39,.1)}
+.desc{margin-top:9px;font-size:12px;color:var(--sub);line-height:1.6}
+
+/* list */
+.list-card{margin-top:12px;padding:13px 10px 8px}
+.list-card .lbl{padding:0 6px}
+.list{position:relative;max-height:330px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.row{display:flex;gap:10px;align-items:flex-start;padding:9px 8px;border-radius:12px;cursor:pointer;transition:background .15s;-webkit-user-select:none;user-select:none}
+.row:active{background:#f5f6f8}
+.r-code{flex:none;min-width:38px;text-align:center;font-size:11px;font-weight:800;color:var(--accent);background:var(--accent-soft);border-radius:7px;padding:4px 0;margin-top:1px;font-variant-numeric:tabular-nums}
+.r-tx{font-size:13.5px;line-height:1.62;color:#454b54}
+.row.on{background:var(--accent-soft)}
+.row.on .r-code{background:var(--accent);color:#fff}
+.row.on .r-tx{color:var(--ink);font-weight:600}
+
+.foot{margin-top:16px;text-align:center;font-size:11px;color:#a0a6af;line-height:1.6}
+
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.22}}
+@keyframes pulse{0%{transform:scale(.94);opacity:.9}70%{transform:scale(1.16);opacity:0}100%{transform:scale(1.16);opacity:0}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hd">
+    <h1>许莉漫花 #6 · 袜子话术播放器</h1>
+    <p>27 句 · A–F 六段 · 段内固定按 1→N 顺序播放</p>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <section class="card player">
+    <div class="now-row">
+      <span class="badge" id="badge">A1</span>
+      <span class="pos" id="pos">A 段 · 第 1 / 6 句</span>
+      <span class="state s-idle" id="state">就绪</span>
+    </div>
+    <div class="txt" id="text"></div>
+    <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+    <div class="times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+    <div class="ctrls">
+      <button class="skip" id="prevBtn" type="button">上一句</button>
+      <button class="big" id="playBtn" type="button" aria-label="播放"></button>
+      <button class="skip" id="nextBtn" type="button">下一句</button>
+    </div>
+    <div class="hint" id="hint"></div>
+  </section>
+
+  <section class="card modes">
+    <div class="lbl">板块切换方式（段内永远按 1→N）</div>
+    <div class="seg" id="modeSeg">
+      <button type="button" data-mode="seq" class="on">顺序</button>
+      <button type="button" data-mode="rand">随机</button>
+      <button type="button" data-mode="loop">循环</button>
+    </div>
+    <div class="desc" id="modeDesc"></div>
+  </section>
+
+  <section class="card list-card">
+    <div class="lbl" id="listLbl">当前板块句子（点句可跳转播放）</div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <div class="foot">暂停 = 播完当前这一句再停，继续时自动接下一句<br>许莉漫花 #6 · 袜子话术 · 27 句离线版</div>
+</div>
+
+<audio class="au" id="au" preload="auto" playsinline></audio>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ===== 数据：A-F 六段，段内编号即播放顺序 ===== */
+  var RAW = {
+    A: [
+      "此时此刻在我直播间下单1号链接的每位老板每个ID，我先给你安排到三双试穿。",
+      "支持大家收到货先拿三双袜子出来，穿它个三天五天都行，穿到吸汗透气了、穿到是棉的了，十双袜子您再留。",
+      "穿过之后但凡有一点不喜欢不满意，穿过的三双不用退，你把它丢掉、扔掉、剪掉，随便你怎么样都行，只需要把没有穿的七双袜子用运费险给我带回来。",
+      "你买成多少钱我还你多少钱，不会让你损失到一分一厘的哈。",
+      "咱们是源头工厂，我敢给大家安排运费险，并且让你试穿三双袜子，那我的品质就不会差。",
+      "我也是拿出了十足诚意换你的一次购买，当然也是为了换你以后长长久久都在我们家买袜子。"
+    ],
+    B: [
+      "袜子原料我们家用的是正儿八经的新疆棉，更吸汗更透气。",
+      "经常运动健身打篮球，上班族学生党随便穿，穿在脚上脚是干爽清爽舒适的。",
+      "棉袜子主打的就是吸汗透气，放心拍，不会让你失望。"
+    ],
+    C: [
+      "三个筒高过一下，短筒、中筒、长筒。",
+      "短筒在脚踝这个位置，中筒在脚踝以上5公分，长筒穿在我们的脚踝以上10公分，三个筒高。",
+      "袜口袜身有做弹力束腰，弹力大拉力大，做到了松紧有度，脚胖脚宽脚肥脚背高都能去拍。",
+      "三个筒高还有三个颜色，黑色、白色、灰色，黑白灰都是经典百搭色系，都在1号链接。",
+      "男女生同款的袜子，男生可以穿，女生可以去穿。",
+      "35码到45码之间的脚码能拍能带，爸爸妈妈老公老婆学生党，一家老小一年四季都可以选择1号链接。"
+    ],
+    D: [
+      "今天的活动力度更给力，老粉丝都知道，日播价格19块9五双，今天短筒袜子9块9到手十双，合下来9毛9一双，中筒合下来1块3毛9一双，长筒合下来1块4毛9一双。",
+      "价格划算，品质不打折，用的是正儿八经的新疆棉哈。喜欢哪个颜色拍哪个颜色哦。"
+    ],
+    E: [
+      "我们的袜子做工到位，品质到位。",
+      "1号链接的袜子是秋冬款，冬天都能去穿的一个厚袜子，所以放心。",
+      "而且我们的袜子做了抗起球处理的，不易起球哈。",
+      "我还给大家安排运费险、七天无理由，为您去保驾护航，支持您收到货先验货，满意过后再留。",
+      "咱们是源头工厂，做活动做福利就是这么有信心有底气。"
+    ],
+    F: [
+      "今天是为了庆祝新号开播，临时决定给大家做了一波限时限量的活动，来回馈我们的新老顾客。",
+      "活动是限时限量的，价格是贴着成本开的一个价格，亏多了咱们也亏不起。",
+      "200单的一个试穿名额，我们拍一单少一单，试穿名额还剩100多单我们就要截单统计库存了。",
+      "但是有一说一，试穿名额真的不多，所以没有拍到没有抢到的，拼好手速拼好网速，先到先得。",
+      "活动结束19块9五双，没有这么划算。"
+    ]
+  };
+
+  var SECTIONS = Object.keys(RAW).map(function(k){
+    return {
+      id: k,
+      items: RAW[k].map(function(t, j){
+        var code = k + (j + 1);
+        return { code: code, file: code + ".mp3", text: t };
+      })
+    };
+  });
+
+  var MODE_DESC = {
+    seq:  "顺序：A → F 依次连播，当前段播完自动进入下一段，F 段播完自动停止。",
+    rand: "随机：每段都按 1→N 播完后，随机跳到另一段（不会连续重复同一段），段内不随机。",
+    loop: "循环：只在当前段内按 1→N 反复循环，播完最后一句回到本段第 1 句。"
+  };
+
+  var ICON_PLAY  = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.4v13.2a1 1 0 0 0 1.55.83l9.4-6.6a1 1 0 0 0 0-1.66l-9.4-6.6A1 1 0 0 0 8 5.4z"/></svg>';
+  var ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.7"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.7"/></svg>';
+
+  var $ = function(id){ return document.getElementById(id); };
+  var audio = $("au");
+
+  /* ===== 状态 =====
+     phase:
+       idle      就绪，未开始
+       playing   正在播放
+       pending   已按暂停，等待当前这一句播完
+       pausedEnd 在句末暂停（当前句已播完，继续时播下一句）
+       pausedMid 被外部（锁屏/控制中心）硬暂停，继续时播完本句
+       done      顺序模式全部播完
+  */
+  var sec = 0, idx = 0, mode = "seq", phase = "idle";
+  var playToken = 0;
+  var suppressPauseUntil = 0;
+  var renderedSec = -1;
+  var errMsg = "";
+
+  function curSec(){ return SECTIONS[sec]; }
+  function curItem(){ return SECTIONS[sec].items[idx]; }
+
+  function nextTarget(s, i){
+    var items = SECTIONS[s].items;
+    if (i + 1 < items.length) return { sec: s, idx: i + 1 };
+    if (mode === "loop") return { sec: s, idx: 0 };
+    if (mode === "seq") {
+      if (s + 1 < SECTIONS.length) return { sec: s + 1, idx: 0 };
+      return null;
+    }
+    // rand：段间随机，段内永远 1→N
+    if (SECTIONS.length <= 1) return { sec: s, idx: 0 };
+    var r;
+    do { r = Math.floor(Math.random() * SECTIONS.length); } while (r === s);
+    return { sec: r, idx: 0 };
+  }
+
+  function fmtTime(t){
+    if (!isFinite(t) || t < 0) t = 0;
+    var m = Math.floor(t / 60);
+    var s = Math.floor(t % 60);
+    return m + ":" + (s < 10 ? "0" + s : s);
+  }
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"]/g, function(c){
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  function setMedia(item){
+    if (!("mediaSession" in navigator)) return;
+    try {
+      if (typeof MediaMetadata === "function") {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: item.code + " · " + item.text.slice(0, 20),
+          artist: "许莉漫花 #6 · 袜子话术",
+          album: curSec().id + " 段"
+        });
+      }
+    } catch (e) {}
+  }
+
+  function updateProgress(){
+    var d = (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : 0;
+    var c = audio.currentTime || 0;
+    if (d && c > d) c = d;
+    $("barFill").style.width = d ? Math.min(100, c / d * 100) + "%" : "0%";
+    $("tCur").textContent = fmtTime(c);
+    $("tDur").textContent = fmtTime(d);
+  }
+
+  function updateUI(){
+    var sObj = SECTIONS[sec];
+    var item = curItem();
+
+    // 1) 板块 tabs
+    var tabs = $("tabs");
+    tabs.innerHTML = "";
+    SECTIONS.forEach(function(s, i){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "tab" + (i === sec ? " on" : "");
+      var sub = (i === sec) ? ((idx + 1) + "/" + s.items.length) : (s.items.length + "句");
+      b.innerHTML = '<span class="tl">' + s.id + '</span><span class="ts">' + sub + '</span>';
+      b.addEventListener("click", function(){ playItem(i, 0); });
+      tabs.appendChild(b);
+    });
+
+    // 2) 当前句信息
+    $("badge").textContent = item.code;
+    $("pos").textContent = sObj.id + " 段 · 第 " + (idx + 1) + " / " + sObj.items.length + " 句";
+    $("text").textContent = item.text;
+
+    // 3) 状态胶囊
+    var stateMap = {
+      idle: "就绪", playing: "播放中", pending: "待暂停",
+      pausedEnd: "已暂停", pausedMid: "已暂停", done: "已播完"
+    };
+    var st = $("state");
+    st.textContent = stateMap[phase] || "就绪";
+    st.className = "state s-" + phase;
+
+    // 4) 大按钮
+    var big = $("playBtn");
+    var showPause = (phase === "playing" || phase === "pending");
+    big.classList.toggle("pending", phase === "pending");
+    big.innerHTML = showPause ? ICON_PAUSE : ICON_PLAY;
+    big.setAttribute("aria-label",
+      phase === "playing" ? "暂停（本句播完生效）" :
+      phase === "pending" ? "取消暂停" : "播放");
+
+    // 5) 提示行
+    var hint = "";
+    if (phase === "idle") {
+      hint = errMsg || ("点播放从 " + item.code + " 开始 · 段内固定按 1→N 顺序");
+    } else if (phase === "playing") {
+      hint = "点暂停会在当前这句播完后才停";
+    } else if (phase === "pending") {
+      hint = "⏳ " + item.code + " 播完自动暂停 · 再点一下取消";
+    } else if (phase === "pausedEnd") {
+      var t = nextTarget(sec, idx);
+      hint = "已暂停 · " + item.code + " 已播完，点播放继续 " + (t ? SECTIONS[t.sec].items[t.idx].code : "下一句");
+    } else if (phase === "pausedMid") {
+      hint = "已暂停 · 点播放继续本句";
+    } else if (phase === "done") {
+      hint = "播放完毕 · 点播放从 " + sObj.id + "1 重新开始";
+    }
+    var h = $("hint");
+    h.textContent = hint;
+    h.classList.toggle("warn", phase === "pending");
+
+    // 6) 模式
+    var segBtns = document.querySelectorAll("#modeSeg button");
+    for (var i = 0; i < segBtns.length; i++) {
+      segBtns[i].classList.toggle("on", segBtns[i].getAttribute("data-mode") === mode);
+    }
+    $("modeDesc").textContent = MODE_DESC[mode];
+
+    // 7) 句子列表
+    var list = $("list");
+    if (renderedSec !== sec) {
+      renderedSec = sec;
+      list.innerHTML = "";
+      sObj.items.forEach(function(it, j){
+        var row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = '<span class="r-code">' + it.code + '</span><span class="r-tx">' + escapeHtml(it.text) + '</span>';
+        row.addEventListener("click", function(){ playItem(sec, j); });
+        list.appendChild(row);
+      });
+      list.scrollTop = 0;
+    }
+    var rows = list.children;
+    for (var r = 0; r < rows.length; r++) {
+      rows[r].classList.toggle("on", r === idx);
+    }
+    var onRow = rows[idx];
+    if (onRow) {
+      var top = onRow.offsetTop;
+      var lh = list.clientHeight;
+      if (top < list.scrollTop) list.scrollTop = Math.max(0, top - 4);
+      else if (top + onRow.offsetHeight > list.scrollTop + lh) {
+        list.scrollTop = top + onRow.offsetHeight - lh + 4;
+      }
+    }
+
+    // 8) 锁屏信息
+    setMedia(item);
+  }
+
+  function loadSrc(item){
+    if (audio.dataset.file === item.file) {
+      try { audio.currentTime = 0; } catch (e) {}
+      return;
+    }
+    audio.dataset.file = item.file;
+    audio.src = item.file;
+    audio.load();
+  }
+
+  function playItem(s, i){
+    sec = s; idx = i; phase = "playing";
+    errMsg = "";
+    suppressPauseUntil = performance.now() + 600;
+    loadSrc(curItem());
+    $("barFill").style.width = "0%";
+    $("tCur").textContent = "0:00";
+    updateUI();
+    var my = ++playToken;
+    var p = null;
+    try { p = audio.play(); } catch (e) {}
+    if (p && p.catch) {
+      p.catch(function(err){
+        if (my !== playToken) return;
+        if (err && err.name === "AbortError") return;
+        errMsg = "播放失败，请再点一次播放";
+        phase = "idle";
+        updateUI();
+      });
+    }
+  }
+
+  /* 结束一句：待暂停则停在句末；否则按规则接下一句 */
+  function onEnded(){
+    if (audio.dataset.file !== curItem().file) return;
+    if (phase === "pending") {
+      var n = nextTarget(sec, idx);
+      phase = n ? "pausedEnd" : "done";
+      updateUI();
+      return;
+    }
+    if (phase !== "playing" && phase !== "pausedMid") return;
+    var t = nextTarget(sec, idx);
+    if (!t) {
+      phase = "done";
+      updateUI();
+      return;
+    }
+    playItem(t.sec, t.idx);
+  }
+
+  function togglePlay(){
+    if (phase === "playing") {
+      // 软暂停：挂起，等当前句播完
+      phase = "pending";
+      updateUI();
+      return;
+    }
+    if (phase === "pending") {
+      // 再点一次取消软暂停
+      phase = "playing";
+      updateUI();
+      return;
+    }
+    if (phase === "pausedEnd") {
+      var t = nextTarget(sec, idx);
+      if (!t) { phase = "done"; updateUI(); return; }
+      playItem(t.sec, t.idx);
+      return;
+    }
+    if (phase === "pausedMid") {
+      phase = "playing";
+      suppressPauseUntil = performance.now() + 300;
+      updateUI();
+      var my = ++playToken;
+      var p = null;
+      try { p = audio.play(); } catch (e) {}
+      if (p && p.catch) {
+        p.catch(function(err){
+          if (my !== playToken) return;
+          if (err && err.name === "AbortError") return;
+          errMsg = "播放失败，请再点一次播放";
+          phase = "pausedMid";
+          updateUI();
+        });
+      }
+      return;
+    }
+    if (phase === "done") {
+      playItem(sec, 0);
+      return;
+    }
+    // idle
+    playItem(sec, idx);
+  }
+
+  function goPrev(){
+    var s = sec, i = idx - 1;
+    if (i < 0) {
+      if (s > 0) { s -= 1; i = SECTIONS[s].items.length - 1; }
+      else { i = 0; }
+    }
+    playItem(s, i);
+  }
+
+  function goNext(){
+    if (phase === "pausedEnd") {
+      var t0 = nextTarget(sec, idx);
+      if (t0) playItem(t0.sec, t0.idx);
+      else { phase = "done"; updateUI(); }
+      return;
+    }
+    var t = nextTarget(sec, idx);
+    if (t) {
+      playItem(t.sec, t.idx);
+    } else {
+      audio.pause();
+      phase = "done";
+      updateUI();
+    }
+  }
+
+  /* ===== 事件绑定 ===== */
+  audio.addEventListener("ended", onEnded);
+
+  // 外部硬暂停（锁屏 / 控制中心 / 耳机线控）同步状态
+  audio.addEventListener("pause", function(){
+    if (performance.now() < suppressPauseUntil) return;
+    if (phase !== "playing" && phase !== "pending") return;
+    if (audio.ended) return;
+    if (isFinite(audio.duration) && audio.duration > 0 &&
+        audio.currentTime >= audio.duration - 0.05) return;
+    phase = "pausedMid";
+    updateUI();
+  });
+  audio.addEventListener("play", function(){
+    if (phase === "pausedMid") { phase = "playing"; updateUI(); }
+  });
+  audio.addEventListener("timeupdate", updateProgress);
+  ["loadedmetadata", "durationchange", "canplay", "seeked"].forEach(function(ev){
+    audio.addEventListener(ev, updateProgress);
+  });
+
+  $("playBtn").addEventListener("click", togglePlay);
+  $("prevBtn").addEventListener("click", goPrev);
+  $("nextBtn").addEventListener("click", goNext);
+
+  document.querySelectorAll("#modeSeg button").forEach(function(b){
+    b.addEventListener("click", function(){
+      mode = b.getAttribute("data-mode");
+      updateUI();
+    });
+  });
+
+  // 初始化：预加载第一句的时长信息
+  audio.dataset.file = curItem().file;
+  audio.src = curItem().file;
+  try { audio.load(); } catch (e) {}
+  updateProgress();
+  updateUI();
+})();
+</script>
+</body>
+</html>
