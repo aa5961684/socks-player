@@ -17,9 +17,9 @@ targets:
       - path: SocksPlayer
         excludes:
           - "Web"
-    resources:
       - path: SocksPlayer/Web
         type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.xulimanhua.socksplayer
