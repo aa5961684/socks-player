@@ -1,0 +1,54 @@
+# Azure Pipelines（微软，国内可直接访问；免费账号自带 macOS 构建机）
+# 触发：push 到 main，或网页上点 Run pipeline 手动运行
+trigger:
+  branches:
+    include:
+      - main
+
+pr: none
+
+pool:
+  vmImage: 'macOS-latest'
+
+variables:
+  scheme: 'SocksPlayer'
+
+steps:
+  - checkout: self
+
+  - bash: |
+      set -euo pipefail
+      which xcodegen || brew install xcodegen
+      xcodegen generate
+    displayName: '1) 生成 Xcode 工程 (XcodeGen)'
+
+  - bash: |
+      set -euo pipefail
+      xcodebuild \
+        -project SocksPlayer.xcodeproj \
+        -scheme "$(scheme)" \
+        -configuration Release \
+        -sdk iphoneos \
+        -destination 'generic/platform=iOS' \
+        -derivedDataPath build \
+        CODE_SIGNING_ALLOWED=NO \
+        CODE_SIGNING_REQUIRED=NO \
+        CODE_SIGN_IDENTITY="" \
+        build
+    displayName: '2) 编译未签名 App (xcodebuild)'
+
+  - bash: |
+      set -euo pipefail
+      rm -rf out
+      mkdir -p out/Payload
+      cp -R build/Build/Products/Release-iphoneos/SocksPlayer.app out/Payload/
+      cd out
+      zip -qry SocksPlayer-unsigned.ipa Payload
+      ls -lh SocksPlayer-unsigned.ipa
+    displayName: '3) 打包未签名 ipa'
+
+  - task: PublishPipelineArtifact@1
+    inputs:
+      targetPath: 'out/SocksPlayer-unsigned.ipa'
+      artifact: 'SocksPlayer-unsigned-ipa'
+    displayName: '4) 发布 ipa 制品（运行结束后可在页面下载）'
